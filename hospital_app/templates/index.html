@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Accra Hospital Management System</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f4f6f9; color: #1f2937; }
+    header { background: #0f172a; color: #fff; padding: 14px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    nav { display: flex; flex-wrap: wrap; gap: 6px; }
+    nav button { background: #1e293b; color: #e2e8f0; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 0.9rem; }
+    nav button.active, nav button:hover { background: #2563eb; color: #fff; }
+    main { max-width: 1100px; margin: 20px auto; padding: 0 16px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .card { background: #fff; padding: 16px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .card h3 { margin: 0 0 6px; font-size: 0.85rem; color: #64748b; font-weight: 600; }
+    .card .val { font-size: 1.4rem; font-weight: 700; }
+    .panel { background: #fff; padding: 18px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 20px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 550px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #e5e7eb; }
+    th { background: #f8fafc; font-weight: 600; }
+    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+    input, select { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; }
+    button.primary { background: #2563eb; color: #fff; border: none; padding: 9px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    button.primary:hover { background: #1d4ed8; }
+    .msg { padding: 10px 12px; border-radius: 6px; margin-top: 10px; font-size: 0.9rem; display: none; }
+    .msg.ok { display: block; background: #dcfce7; color: #166534; }
+    .msg.err { display: block; background: #fee2e2; color: #991b1b; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .role-badge { font-size: 0.8rem; background: #334155; padding: 4px 10px; border-radius: 99px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Accra Hospital Management System <span class="role-badge">CPEN 211</span></h1>
+    </div>
+    <nav>
+      <button class="active" onclick="showTab('dashboard', this)">Dashboard</button>
+      <button onclick="showTab('patients', this)">Patients</button>
+      <button onclick="showTab('appointments', this)">Appointments</button>
+      <button onclick="showTab('billing', this)">Billing & Payments</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Dashboard -->
+    <section id="dashboard" class="tab active">
+      <div class="cards" id="stats-cards"></div>
+      <div class="panel">
+        <h3>Department Revenue Summary</h3>
+        <table>
+          <thead><tr><th>Department</th><th>Bills</th><th>Collected (GH₵)</th><th>Outstanding (GH₵)</th></tr></thead>
+          <tbody id="dept-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Patients -->
+    <section id="patients" class="tab">
+      <div class="panel">
+        <h3>Register New Patient</h3>
+        <form id="patient-form">
+          <input name="hospital_number" placeholder="Hospital No. (e.g. HSP-009999)" required />
+          <input name="first_name" placeholder="First Name" required />
+          <input name="last_name" placeholder="Last Name" required />
+          <input name="date_of_birth" type="date" required />
+          <select name="gender"><option>Female</option><option>Male</option><option>Other</option></select>
+          <input name="phone" placeholder="Phone (unique)" required />
+          <input name="email" type="email" placeholder="Email (optional)" />
+          <input name="address" placeholder="Address (optional)" />
+          <button type="submit" class="primary">Register Patient</button>
+        </form>
+        <div id="patient-msg" class="msg"></div>
+      </div>
+      <div class="panel">
+        <div style="display:flex; gap:10px; margin-bottom:10px;">
+          <input id="patient-search" placeholder="Search by name, phone, or hospital number..." />
+          <button class="primary" onclick="loadPatients()">Search</button>
+        </div>
+        <table>
+          <thead><tr><th>ID</th><th>Hospital No.</th><th>Name</th><th>Gender</th><th>Phone</th><th>Email</th></tr></thead>
+          <tbody id="patients-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Appointments -->
+    <section id="appointments" class="tab">
+      <div class="panel">
+        <h3>Book Appointment</h3>
+        <form id="appt-form">
+          <input name="patient_id" type="number" placeholder="Patient ID (e.g. 1)" required />
+          <select name="doctor_id" id="doctor-select" required></select>
+          <input name="appointment_date" type="datetime-local" required />
+          <input name="reason" placeholder="Reason for visit" />
+          <button type="submit" class="primary">Book Appointment</button>
+        </form>
+        <div id="appt-msg" class="msg"></div>
+      </div>
+      <div class="panel">
+        <h3>Recent Appointments</h3>
+        <table>
+          <thead><tr><th>ID</th><th>Date</th><th>Patient</th><th>Doctor</th><th>Department</th><th>Status</th></tr></thead>
+          <tbody id="appts-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Billing & Payments -->
+    <section id="billing" class="tab">
+      <div class="panel">
+        <h3>Process Payment (Atomic Transaction + Row Lock)</h3>
+        <form id="pay-form">
+          <input name="bill_id" type="number" placeholder="Bill ID" required />
+          <input name="amount" type="number" step="0.01" placeholder="Amount (e.g. 500.00)" required />
+          <select name="payment_method">
+            <option>Mobile Money</option><option>Cash</option><option>Card</option><option>Insurance</option><option>Bank Transfer</option>
+          </select>
+          <input name="reference_code" placeholder="Reference Code (unique)" required />
+          <button type="submit" class="primary">Submit Payment</button>
+        </form>
+        <div id="pay-msg" class="msg"></div>
+      </div>
+      <div class="panel">
+        <h3>Outstanding Bills</h3>
+        <table>
+          <thead><tr><th>Bill ID</th><th>Patient</th><th>Total (GH₵)</th><th>Paid (GH₵)</th><th>Balance (GH₵)</th><th>Status</th></tr></thead>
+          <tbody id="bills-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function showTab(id, btn) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+      if (id === 'dashboard') loadDashboard();
+      if (id === 'patients') loadPatients();
+      if (id === 'appointments') { loadDoctors(); loadAppointments(); }
+      if (id === 'billing') loadBills();
+    }
+
+    function showMsg(elId, ok, text) {
+      const el = document.getElementById(elId);
+      el.className = 'msg ' + (ok ? 'ok' : 'err');
+      el.textContent = text;
+    }
+
+    async function loadDashboard() {
+      const res = await fetch('/api/dashboard');
+      const { stats, dept_revenue } = await res.json();
+      document.getElementById('stats-cards').innerHTML = `
+        <div class="card"><h3>Total Patients</h3><div class="val">${stats.total_patients}</div></div>
+        <div class="card"><h3>Doctors</h3><div class="val">${stats.total_doctors}</div></div>
+        <div class="card"><h3>Scheduled Appts</h3><div class="val">${stats.scheduled_appointments}</div></div>
+        <div class="card"><h3>Collected (GH₵)</h3><div class="val">${Number(stats.total_collected).toLocaleString()}</div></div>
+        <div class="card"><h3>Outstanding (GH₵)</h3><div class="val">${Number(stats.total_outstanding).toLocaleString()}</div></div>
+      `;
+      document.getElementById('dept-body').innerHTML = dept_revenue.map(r => `
+        <tr><td>${r.department_name}</td><td>${r.total_bills}</td><td>${Number(r.collected_ghs).toFixed(2)}</td><td>${Number(r.outstanding_ghs).toFixed(2)}</td></tr>
+      `).join('');
+    }
+
+    async function loadPatients() {
+      const q = document.getElementById('patient-search').value;
+      const res = await fetch('/api/patients?q=' + encodeURIComponent(q));
+      const rows = await res.json();
+      document.getElementById('patients-body').innerHTML = rows.map(p => `
+        <tr><td>${p.patient_id}</td><td>${p.hospital_number}</td><td>${p.first_name} ${p.last_name}</td><td>${p.gender}</td><td>${p.phone}</td><td>${p.email || ''}</td></tr>
+      `).join('');
+    }
+
+    async function loadDoctors() {
+      const res = await fetch('/api/doctors');
+      const docs = await res.json();
+      document.getElementById('doctor-select').innerHTML = docs.map(d =>
+        `<option value="${d.doctor_id}">Dr. ${d.first_name} ${d.last_name} (${d.department_name})</option>`
+      ).join('');
+    }
+
+    async function loadAppointments() {
+      const res = await fetch('/api/appointments');
+      const rows = await res.json();
+      document.getElementById('appts-body').innerHTML = rows.map(a => `
+        <tr><td>${a.appointment_id}</td><td>${new Date(a.appointment_date).toLocaleString()}</td><td>${a.patient_name}</td><td>Dr. ${a.doctor_name}</td><td>${a.department_name}</td><td>${a.status}</td></tr>
+      `).join('');
+    }
+
+    async function loadBills() {
+      const res = await fetch('/api/bills');
+      const rows = await res.json();
+      document.getElementById('bills-body').innerHTML = rows.map(b => `
+        <tr><td>${b.bill_id}</td><td>${b.patient_name} (${b.hospital_number})</td><td>${Number(b.total_amount).toFixed(2)}</td><td>${Number(b.amount_paid).toFixed(2)}</td><td>${Number(b.outstanding_balance).toFixed(2)}</td><td>${b.status}</td></tr>
+      `).join('');
+    }
+
+    document.getElementById('patient-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const res = await fetch('/api/patients', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+      const out = await res.json();
+      showMsg('patient-msg', out.ok, out.ok ? `Registered ${out.patient.first_name} ${out.patient.last_name} (ID ${out.patient.patient_id}).` : out.error);
+      if (out.ok) { e.target.reset(); loadPatients(); }
+    });
+
+    document.getElementById('appt-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const res = await fetch('/api/appointments', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+      const out = await res.json();
+      showMsg('appt-msg', out.ok, out.ok ? `Appointment #${out.appointment.appointment_id} booked!` : out.error);
+      if (out.ok) { e.target.reset(); loadAppointments(); }
+    });
+
+    document.getElementById('pay-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const res = await fetch('/api/payments', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+      const out = await res.json();
+      showMsg('pay-msg', out.ok, out.ok ? `Payment committed! Bill #${out.bill.bill_id} balance is now GH₵${Number(out.bill.outstanding_balance).toFixed(2)} (${out.bill.status}).` : out.error);
+      if (out.ok) { e.target.reset(); loadBills(); }
+    });
+
+    loadDashboard();
+  </script>
+</body>
+</html>
